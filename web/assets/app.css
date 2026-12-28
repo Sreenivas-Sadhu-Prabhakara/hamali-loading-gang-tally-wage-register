@@ -72,7 +72,7 @@ table.board button:hover { color: var(--ink); border-color: var(--ink-3); }
 .msgs.block li { border-left-color: var(--bad); }
 .msgs li strong { color: var(--ink); }
 ul.notes { margin: 4px 0 0; padding-left: 18px; font-size: .8rem; color: var(--ink-2); }
-.figures { font-size: .85rem; color: var(--ink-2); margin: 0 0 14px; }
+.figures { font-size: .85rem; color: var(--ink-2); margin: 0 0 14px; overflow-wrap: anywhere; }
 .figures div { margin: 0 0 4px; }
 .postbox { border: 1px solid var(--line-2); border-radius: var(--radius); padding: 12px 14px; margin: 16px 0 0; background: var(--surface-2); }
 .postbox .field { max-width: 360px; }
@@ -80,7 +80,7 @@ ul.notes { margin: 4px 0 0; padding-left: 18px; font-size: .8rem; color: var(--i
 .payment.gone { opacity: .75; }
 .payment h3 { margin: 0 0 4px; font-size: .98rem; }
 .payment .meta { font-size: .82rem; color: var(--ink-3); margin: 0 0 8px; }
-.defaults div { font-size: .86rem; margin: 0 0 10px; color: var(--ink-2); }
+.defaults div { font-size: .86rem; margin: 0 0 10px; color: var(--ink-2); overflow-wrap: anywhere; }
 .foot-note { font-size: .82rem; color: var(--ink-3); margin: 26px 0 40px; overflow-wrap: anywhere; }
 
 @media (max-width: 620px) {
