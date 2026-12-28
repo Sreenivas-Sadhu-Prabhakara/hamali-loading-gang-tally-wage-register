@@ -2,6 +2,7 @@ package hamali
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -137,8 +138,9 @@ func TestFineCapAndOrder(t *testing.T) {
 	if l.Fine != 6000 || l.Damage != 80000 || l.Advance != 14000 || l.Net != 100000 {
 		t.Fatalf("line %+v", l.PayLine)
 	}
-	if l.PendingLeft != 44000 || l.AdvanceLeft != 86000 {
-		t.Fatalf("left %+v", l.PayLine)
+	// The ₹440 of the fine above the 3% limit is not carried (Code on Wages s. 19(6)).
+	if l.PendingLeft != 0 || l.AdvanceLeft != 86000 || !strings.Contains(strings.Join(l.Notes, " "), "s. 19(6)") {
+		t.Fatalf("left %+v notes %v", l.PayLine, l.Notes)
 	}
 	if _, err := f.b.AddMoney(Money{Hamal: f.ram, Date: "2026-12-27", Kind: Fine, Paise: 100}, 0, "", now); err == nil {
 		t.Fatal("a deduction without a reason was accepted")
@@ -379,5 +381,67 @@ func TestMoneyAndSettingGuards(t *testing.T) {
 	}
 	if _, err := f.b.AddJob(Job{Date: "2026-12-30", Gang: f.gang, Truck: "T", Direction: Load, Work: "w", Unit: Bag, QtyMilli: 1000, Rate: 500, Members: []int{f.ram}}, 0, "", now); err == nil {
 		t.Fatal("future job accepted")
+	}
+}
+
+// Code on Wages, 2019, s. 19(6): a fine is recovered once, never in
+// instalments, and never more than 90 days after it was imposed.
+func TestFineIsRecoveredOnceAndNotAfterNinetyDays(t *testing.T) {
+	f := setup(t)
+	must(f.b.AddMoney(Money{Hamal: f.ram, Date: "2026-12-26", Kind: Fine, Paise: 10000, Note: "late"}, 0, "", now))
+	f.job(t, "2026-12-26", 250, f.ram) // ₹1,000: fine limit ₹30
+	l := lineOf(f.sheet(t, "2026-12-26"), f.ram)
+	if l.Fine != 3000 || l.PendingLeft != 0 {
+		t.Fatalf("first sheet %+v", l.PayLine)
+	}
+	f.post(t, "2026-12-26")
+	if b := f.b.State().Balances(today); b[0].Pending != 0 {
+		t.Fatalf("the ₹70 above the limit still shows as waiting: %+v", b[0])
+	}
+	f.job(t, "2026-12-27", 250, f.ram)
+	if l2 := lineOf(f.sheet(t, "2026-12-27"), f.ram); l2.Fine != 0 || l2.Net != 100000 {
+		t.Fatalf("the rest of the fine was taken in an instalment: %+v", l2.PayLine)
+	}
+
+	g := setup(t)
+	old := must(g.b.AddMoney(Money{Hamal: g.ram, Date: "2026-09-27", Kind: Fine, Paise: 1000, Note: "torn bag"}, 0, "", now)).Seq
+	g.job(t, "2026-12-27", 250, g.ram) // pay day 2026-12-27 is 91 days after the fine
+	l3 := lineOf(g.sheet(t, "2026-12-27"), g.ram)
+	if l3.Fine != 0 || !strings.Contains(strings.Join(l3.Notes, " "), fmt.Sprintf("Fine entry %d", old)) {
+		t.Fatalf("a fine 91 days old was recovered: %+v %v", l3.PayLine, l3.Notes)
+	}
+	h := setup(t)
+	must(h.b.AddMoney(Money{Hamal: h.ram, Date: "2026-09-28", Kind: Fine, Paise: 1000, Note: "torn bag"}, 0, "", now))
+	h.job(t, "2026-12-27", 250, h.ram) // exactly 90 days: still recoverable
+	if l5 := lineOf(h.sheet(t, "2026-12-27"), h.ram); l5.Fine != 1000 {
+		t.Fatalf("a fine 90 days old was not recovered: %+v", l5.PayLine)
+	}
+}
+
+// A job too large to be real is refused, and with it a levy sum that
+// would overflow and print as a negative levy.
+func TestJobOverOneCroreIsRefused(t *testing.T) {
+	f := setup(t)
+	_, err := f.b.AddJob(Job{Date: "2026-12-28", Gang: f.gang, Truck: "T", Direction: Load, Work: "w", Unit: Bag, QtyMilli: 1_000_000 * 1000, Rate: maxAmount, Members: []int{f.ram}}, 0, "", now)
+	if err == nil || !strings.Contains(err.Error(), "one crore") {
+		t.Fatalf("err %v", err)
+	}
+	if _, err := f.b.AddJob(Job{Date: "2026-12-28", Gang: f.gang, Truck: "T", Direction: Load, Work: "w", Unit: Bag, QtyMilli: 1000, Rate: maxAmount, Members: []int{f.ram}}, 0, "", now); err != nil {
+		t.Fatalf("a job of exactly one crore was refused: %v", err)
+	}
+}
+
+// Trap 11: a CSV exported from a broken chain says so on its first line.
+func TestCSVSaysWhenTheChainIsBroken(t *testing.T) {
+	f := setup(t)
+	f.job(t, "2026-12-28", 100, f.ram)
+	f.post(t, "2026-12-28")
+	if raw := must(f.b.RegisterCSV()); strings.Contains(string(raw), "WARNING") {
+		t.Fatal("a sound register was marked broken")
+	}
+	f.b.Entries[len(f.b.Entries)-1].Payment.Net = 1
+	raw := string(must(f.b.RegisterCSV()))
+	if !strings.HasPrefix(strings.TrimPrefix(raw, `"`), "WARNING: the register's hash chain is broken") {
+		t.Fatalf("csv starts %q", raw[:80])
 	}
 }

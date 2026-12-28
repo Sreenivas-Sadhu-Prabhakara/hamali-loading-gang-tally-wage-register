@@ -115,7 +115,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		sort.Slice(out.Hamals, func(i, j int) bool { return out.Hamals[i].ID < out.Hamals[j].ID })
 		out.Rates = append([]hamali.SeqRate{}, st.Rates...)
 		out.Settings = append([]hamali.SeqSetting{}, st.Settings...)
-		out.Balances = st.Balances()
+		out.Balances = st.Balances(out.Today)
 		for _, e := range b.Entries {
 			if e.Kind == hamali.KindPayment {
 				out.Payments = append(out.Payments, paymentView{Seq: e.Seq, Recorded: e.Recorded, ReversedBy: st.Replaced[e.Seq], Payment: *e.Payment})

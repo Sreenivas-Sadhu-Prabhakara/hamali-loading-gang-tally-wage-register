@@ -50,10 +50,10 @@ var Defaults = []Rule{
 	},
 	{
 		Key: KeyFineCap, Value: 3, Label: "Fines in a wage period, inside the 50% limit",
-		Law:     "Code on Wages, 2019 (fines) — section not confirmed by this tool",
-		Source:  "https://www.aaptaxlaw.com/labour-codes/salary-deduction-limit-calculator-code-on-wages.html",
+		Law:     "Code on Wages, 2019, s. 19(4); s. 19(6): a fine is not recovered in instalments or after 90 days",
+		Source:  "https://www.advocatekhoj.com/library/bareacts/codeonwages/19.php",
 		Checked: "2026-12-29",
-		Caution: "One secondary source (page updated 17 Dec 2026), no section number. Check current rules.",
+		Caution: "Read from a non-government copy of the Act. Check current rules.",
 	},
 }
 

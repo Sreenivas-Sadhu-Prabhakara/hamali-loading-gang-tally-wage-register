@@ -138,14 +138,13 @@ func (st *State) SettingFor(key SettingKey, board string, day Date) (Applied, bo
 }
 
 // consumed totals what live payments have already taken from a hamal.
-type consumed struct{ fine, damage, other, advance Paise }
+type consumed struct{ damage, other, advance Paise } // fines: see finesDue
 
 func (st *State) consumedBy(hamal int) consumed {
 	var c consumed
 	for _, p := range st.Payments {
 		for _, l := range p.Lines {
 			if l.Hamal == hamal {
-				c.fine += l.Fine
 				c.damage += l.Damage
 				c.other += l.Other
 				c.advance += l.Advance
@@ -461,6 +460,9 @@ func (st *State) validateJob(e *Entry, today Date) error {
 	}
 	sort.Ints(j.Members)
 	amount := j.Amount()
+	if amount > maxAmount { // also keeps the levy sum, amount × basis points, far from overflow
+		return fmt.Errorf("the job comes to %s, more than one crore rupees; check the quantity and rate", amount)
+	}
 	if amount < Paise(len(j.Members)) {
 		return fmt.Errorf("the job comes to %s, which shared among %d hamals leaves someone with nothing; check the quantity and rate", amount, len(j.Members))
 	}

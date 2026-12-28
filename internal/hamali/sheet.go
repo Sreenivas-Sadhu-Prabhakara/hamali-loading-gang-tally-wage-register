@@ -197,7 +197,8 @@ func (st *State) line(id int, gross Paise, jobs int, worked map[Date]bool, throu
 		}
 		return 0
 	}
-	fine, damage, other := pending(Fine, used.fine), pending(Damage, used.damage), pending(Other, used.other)
+	fine, stale := st.finesDue(id, through, sh.PaidOn)
+	damage, other := pending(Damage, used.damage), pending(Other, used.other)
 	advance := st.moneyTotal(id, Advance, through) - st.moneyTotal(id, Repaid, "") - used.advance
 	if advance < 0 {
 		advance = 0
@@ -220,13 +221,17 @@ func (st *State) line(id int, gross Paise, jobs int, worked map[Date]bool, throu
 	l.Advance = take(advance, room)
 	l.Net = gross - l.Fine - l.Damage - l.Other - l.Advance
 	l.AdvanceLeft = st.AdvanceOwed(id) - l.Advance
-	l.PendingLeft = fine + damage + other - l.Fine - l.Damage - l.Other
+	l.PendingLeft = damage + other - l.Damage - l.Other // a fine is never carried
 
 	capText := fmt.Sprintf("%d%% of %s is %s", sh.DeductionCap.Value, gross, pctFloor(gross, sh.DeductionCap.Value))
-	if fine > l.Fine && l.Fine == pctFloor(gross, sh.FineCap.Value) && l.Fine < pctFloor(gross, sh.DeductionCap.Value) {
-		note("Fines held to %d%% of wages (%s); %s carried to the next sheet.", sh.FineCap.Value, l.Fine, fine-l.Fine)
+	if fine > l.Fine {
+		note("Fines held to %s (the fine limit is %d%% of wages). The other %s is not carried to a later sheet: the Code on Wages, 2019, s. 19(6) bars recovering a fine in instalments.", l.Fine, sh.FineCap.Value, fine-l.Fine)
 	}
-	if left := fine + damage + other + advance - (l.Fine + l.Damage + l.Other + l.Advance); left > 0 && room == 0 {
+	for _, seq := range stale {
+		m := st.Money[seq]
+		note("Fine entry %d (%s, dated %s) is not recovered: the pay day is more than 90 days after it, and the Code on Wages, 2019, s. 19(6) bars recovering a fine after 90 days.", seq, m.Paise, m.Date)
+	}
+	if left := damage + other + advance - (l.Damage + l.Other + l.Advance); left > 0 && room == 0 {
 		note("Deductions stopped at the legal limit (%s); %s is carried to the next sheet, still owed.", capText, left)
 	}
 	if advance+fine+damage+other > 0 && l.Gross-l.Net == 0 {
@@ -254,6 +259,37 @@ func (st *State) line(id int, gross Paise, jobs int, worked map[Date]bool, throu
 		}
 	}
 	return l
+}
+
+// finesDue is what of a hamal's fines dated up to upTo ("" = every date) a
+// sheet paid on payDay may recover. The Code on Wages, 2019, s. 19(6) bars
+// recovering a fine in instalments or more than 90 days after it was imposed,
+// so a fine is taken once, by the first posted payment that counts it, and what
+// that payment could not take is not owed; stale lists fines past 90 days.
+func (st *State) finesDue(hamal int, upTo, payDay Date) (due Paise, stale []int) {
+	for seq, m := range st.Money {
+		if m.Hamal != hamal || m.Kind != Fine || upTo != "" && m.Date > upTo {
+			continue
+		}
+		if _, touched := st.moneyTouched(seq, m); touched {
+			continue
+		}
+		if payDay > addDays(m.Date, 90) {
+			stale = append(stale, seq)
+			continue
+		}
+		due += m.Paise
+	}
+	sort.Ints(stale)
+	return due, stale
+}
+
+func addDays(d Date, n int) Date {
+	t, err := time.Parse("2006-01-02", string(d))
+	if err != nil {
+		return d
+	}
+	return Date(t.AddDate(0, 0, n).Format("2006-01-02"))
 }
 
 // earnedOn is everything a hamal earned on a day, in every gang, paid or not.
@@ -331,13 +367,15 @@ type Balance struct {
 }
 
 // Balances lists every hamal: unpaid earnings, advances owed, deductions
-// waiting. All three are worked out from the entries, never stored.
-func (st *State) Balances() []Balance {
+// waiting (fines only while still recoverable on today's date). All three are
+// worked out from the entries, never stored.
+func (st *State) Balances(today Date) []Balance {
 	out := []Balance{}
 	for id, h := range st.Hamals {
 		b := Balance{Hamal: id, Name: h.Name, Gang: st.Gangs[h.Gang].Name, AdvanceOwed: st.AdvanceOwed(id), Left: h.Left}
 		used := st.consumedBy(id)
-		b.Pending = st.moneyTotal(id, Fine, "") + st.moneyTotal(id, Damage, "") + st.moneyTotal(id, Other, "") - used.fine - used.damage - used.other
+		fines, _ := st.finesDue(id, "", today)
+		b.Pending = fines + st.moneyTotal(id, Damage, "") + st.moneyTotal(id, Other, "") - used.damage - used.other
 		for seq, j := range st.Jobs {
 			if _, paid := st.PaidBy[seq]; paid {
 				continue

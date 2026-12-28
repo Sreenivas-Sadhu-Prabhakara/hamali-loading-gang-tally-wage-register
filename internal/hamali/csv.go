@@ -25,12 +25,16 @@ func (b *Book) RegisterCSV() ([]byte, error) {
 	st := b.State()
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
-	rows := [][]string{
+	rows := [][]string{}
+	if chk := Verify(b.Entries); !chk.OK { // an export must not read as a clean register
+		rows = append(rows, []string{"WARNING: the register's hash chain is broken at " + chk.Problem + ". The figures below may have been changed after they were written; restore the data file from a backup."})
+	}
+	rows = append(rows, [][]string{
 		{RegisterNotice},
 		{"Payment entry", "Status", "Paid on", "Work from", "Work through", "Gang", "Board", "Hamal no.", "Hamal", "Board reg. no.",
 			"Gross wages (Rs)", "Fines (Rs)", "Damage or loss (Rs)", "Other deductions (Rs)", "Advance recovered (Rs)", "Net paid (Rs)",
 			"Advance still owed (Rs)", "Deductions carried (Rs)", "Days below minimum wage", "Levy on this payment (Rs)", "Figures checked by"},
-	}
+	}...)
 	var seqs []int
 	for _, e := range b.Entries {
 		if e.Kind == KindPayment {
