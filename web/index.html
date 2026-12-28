@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Hamali Loading-Gang Tally &amp; Wage Register · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Hamali Tally <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics · godowns, mandis, warehouses · India</p>
+    <h1>Loading-gang tally, piece-rate wages and the Mathadi levy, from one register</h1>
+    <p class="lede">Log each truck the gang loads or unloads. The tool shares every job among the hamals who did it to the paisa, recovers advances and deductions within the legal limits, carries the rest forward, works out the Board levy where a Board applies, and keeps the register of what was paid.</p>
+    <div class="who">
+      <span class="pill">Transport godowns, mandis, warehouses</span>
+      <span class="pill reg">Mathadi Act 1969 · Code on Wages 2019 s. 18</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <p class="chainbad" id="chain-bad" role="alert" hidden></p>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="job" aria-pressed="true">Log a job</button>
+    <button type="button" data-tab="sheet" aria-pressed="false">Gang wage sheet</button>
+    <button type="button" data-tab="money" aria-pressed="false">Advances &amp; deductions</button>
+    <button type="button" data-tab="register" aria-pressed="false">Wage register</button>
+    <button type="button" data-tab="people" aria-pressed="false">Gangs &amp; hamals</button>
+    <button type="button" data-tab="rules" aria-pressed="false">Rates &amp; rules</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── log a job ───────── -->
+  <section class="card panel" id="panel-job">
+    <h2 id="job-title">Log a loading or unloading job</h2>
+    <p class="hint" id="job-correcting" hidden></p>
+    <form id="job-form" novalidate>
+      <div class="row3">
+        <div class="field">
+          <label for="job-date">Work date <span class="hint">the day the truck was worked</span></label>
+          <input type="date" id="job-date" required>
+        </div>
+        <div class="field">
+          <label for="job-gang">Gang</label>
+          <select id="job-gang"></select>
+        </div>
+        <div class="field">
+          <label for="job-truck">Truck number</label>
+          <input type="text" id="job-truck" autocomplete="off" placeholder="e.g. the number plate">
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="job-dir">Loading or unloading</label>
+          <select id="job-dir">
+            <option value="unload">Unloading</option>
+            <option value="load">Loading</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="job-rate">Rate <span class="hint">from your rate card</span></label>
+          <select id="job-rate"></select>
+        </div>
+        <div class="field">
+          <label for="job-qty">Quantity <span class="hint" id="job-qty-unit"></span></label>
+          <input type="text" id="job-qty" inputmode="decimal" autocomplete="off" placeholder="bags, quintals, tonnes or trucks">
+        </div>
+      </div>
+      <div class="row3" id="job-typed" hidden>
+        <div class="field">
+          <label for="job-work">Work <span class="hint">for this job only</span></label>
+          <input type="text" id="job-work" autocomplete="off" placeholder="what was handled">
+        </div>
+        <div class="field">
+          <label for="job-unit">Paid per</label>
+          <select id="job-unit"></select>
+        </div>
+        <div class="field">
+          <label for="job-typed-rate">Rate per unit (₹)</label>
+          <input type="text" id="job-typed-rate" inputmode="decimal" autocomplete="off" placeholder="rupees and paise">
+        </div>
+      </div>
+      <fieldset class="members">
+        <legend>Hamals who did this job <span class="hint">the job is shared equally among them</span></legend>
+        <div id="job-members"></div>
+        <p class="empty" id="job-members-empty" hidden>No hamals in this gang yet. Add them under Gangs &amp; hamals.</p>
+      </fieldset>
+      <div class="field">
+        <label for="job-note">Note <span class="hint">optional</span></label>
+        <input type="text" id="job-note" autocomplete="off">
+      </div>
+      <div class="field" id="job-reason-field" hidden>
+        <label for="job-reason">Why it is being corrected</label>
+        <input type="text" id="job-reason" autocomplete="off">
+      </div>
+      <p class="preview" id="job-preview" aria-live="polite"></p>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="job-save">Log the job</button>
+        <button class="btn ghost" type="button" id="job-cancel" hidden>Cancel the correction</button>
+      </div>
+    </form>
+
+    <h3 class="sub">Jobs on <span id="jobs-day"></span></h3>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown board" id="jobs-table">
+        <thead><tr><th>Entry</th><th>Gang · truck</th><th>Work</th><th class="num">Qty × rate</th><th class="num">Amount</th><th>Shares</th><th>Paid</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="jobs-empty" hidden>No jobs logged on this day.</p>
+  </section>
+
+  <!-- ───────── wage sheet ───────── -->
+  <section class="card panel" id="panel-sheet" hidden>
+    <h2>Gang wage sheet</h2>
+    <p class="hint">Every unpaid job of the gang up to the last work day, shared out, with advances and deductions taken within the legal limits. It is a draft until you post it; posting freezes it in the register.</p>
+    <div class="row3">
+      <div class="field">
+        <label for="sheet-gang">Gang</label>
+        <select id="sheet-gang"></select>
+      </div>
+      <div class="field">
+        <label for="sheet-through">Last work day on the sheet</label>
+        <input type="date" id="sheet-through">
+      </div>
+      <div class="field">
+        <label for="sheet-paid">Pay day</label>
+        <input type="date" id="sheet-paid">
+      </div>
+    </div>
+    <div id="sheet-out"></div>
+  </section>
+
+  <!-- ───────── advances & deductions ───────── -->
+  <section class="card panel" id="panel-money" hidden>
+    <h2>Advances and deductions</h2>
+    <form id="money-form" novalidate>
+      <div class="row3">
+        <div class="field">
+          <label for="money-hamal">Hamal</label>
+          <select id="money-hamal"></select>
+        </div>
+        <div class="field">
+          <label for="money-kind">What it is</label>
+          <select id="money-kind">
+            <option value="advance">Advance given</option>
+            <option value="repaid">Advance repaid in cash</option>
+            <option value="fine">Fine</option>
+            <option value="damage">Damage or loss</option>
+            <option value="other">Other deduction</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="money-amount">Amount (₹)</label>
+          <input type="text" id="money-amount" inputmode="decimal" autocomplete="off" placeholder="rupees and paise">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="money-date">Date</label>
+          <input type="date" id="money-date">
+        </div>
+        <div class="field">
+          <label for="money-note">Note <span class="hint">required for a deduction: what it is for</span></label>
+          <input type="text" id="money-note" autocomplete="off">
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Record it</button></div>
+    </form>
+    <p class="note">On each wage sheet, deductions are taken in this order: fines (up to the fine limit), damage or loss, other deductions, then advance recovery. All of them together stop at the deduction limit (50% of the wages on the sheet unless you set a lower one). Whatever is left is carried to the next sheet and is still owed. An advance is recovered only from work on or after the day it was given.</p>
+
+    <h3 class="sub">Where each hamal stands</h3>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown board" id="bal-table">
+        <thead><tr><th>Hamal</th><th>Gang</th><th class="num">Unpaid work</th><th class="num">Advance owed</th><th class="num">Deductions waiting</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="bal-empty" hidden>No hamals yet.</p>
+
+    <h3 class="sub">Advances and deductions recorded</h3>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown board" id="money-table">
+        <thead><tr><th>Entry</th><th>Hamal</th><th>Date</th><th>What</th><th class="num">Amount</th><th>Note</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="money-empty" hidden>Nothing recorded yet.</p>
+  </section>
+
+  <!-- ───────── register ───────── -->
+  <section class="card panel" id="panel-register" hidden>
+    <h2>Wage register</h2>
+    <p class="note" id="register-notice"></p>
+    <div class="btnrow">
+      <a class="btn" href="/api/register.csv" download>Download the register (CSV)</a>
+      <button class="btn ghost" type="button" id="verify-btn">Check the hash chain</button>
+    </div>
+    <p class="chainok" id="chain-result" aria-live="polite"></p>
+    <div id="payments"></div>
+    <p class="empty" id="payments-empty" hidden>No wage sheet has been posted yet.</p>
+
+    <h3 class="sub">Every entry, newest first</h3>
+    <p class="hint">Nothing is ever edited or deleted. A correction is a new entry that names the one it replaces; the old one stays here, struck through.</p>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown board" id="entries-table">
+        <thead><tr><th>Entry</th><th>Recorded</th><th>Kind</th><th>What</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────── gangs & hamals ───────── -->
+  <section class="card panel" id="panel-people" hidden>
+    <h2>Gangs and hamals</h2>
+    <form id="gang-form" novalidate>
+      <h3 class="sub" id="gang-title">Add a gang</h3>
+      <div class="row2">
+        <div class="field">
+          <label for="gang-name">Gang name</label>
+          <input type="text" id="gang-name" autocomplete="off" placeholder="e.g. the toli or mukadam's name">
+        </div>
+        <div class="field">
+          <label for="gang-board">Mathadi or hamali Board <span class="hint">leave empty if no Board covers this work</span></label>
+          <input type="text" id="gang-board" autocomplete="off" placeholder="the Board's name">
+        </div>
+      </div>
+      <div class="field" id="gang-reason-field" hidden>
+        <label for="gang-reason">Why it is being corrected</label>
+        <input type="text" id="gang-reason" autocomplete="off">
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="gang-save">Add the gang</button>
+        <button class="btn ghost" type="button" id="gang-cancel" hidden>Cancel</button>
+      </div>
+    </form>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown board" id="gang-table">
+        <thead><tr><th>Gang</th><th>Board</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <form id="hamal-form" novalidate>
+      <h3 class="sub" id="hamal-title">Add a hamal</h3>
+      <div class="row3">
+        <div class="field">
+          <label for="hamal-name">Name</label>
+          <input type="text" id="hamal-name" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="hamal-gang">Gang</label>
+          <select id="hamal-gang"></select>
+        </div>
+        <div class="field">
+          <label for="hamal-board">Board registration no. <span class="hint">optional</span></label>
+          <input type="text" id="hamal-board" autocomplete="off">
+        </div>
+      </div>
+      <label class="check" id="hamal-left-field" hidden><input type="checkbox" id="hamal-left"> Has left: no new jobs</label>
+      <div class="field" id="hamal-reason-field" hidden>
+        <label for="hamal-reason">Why it is being corrected</label>
+        <input type="text" id="hamal-reason" autocomplete="off">
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="hamal-save">Add the hamal</button>
+        <button class="btn ghost" type="button" id="hamal-cancel" hidden>Cancel</button>
+      </div>
+    </form>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown board" id="hamal-table">
+        <thead><tr><th>No.</th><th>Name</th><th>Gang</th><th>Board no.</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint">Two names that differ only in spaces, capitals or dots ("A. Rao" and "a rao") are refused as the same person, so one hamal's work and advances cannot end up split across two records.</p>
+  </section>
+
+  <!-- ───────── rates & rules ───────── -->
+  <section class="card panel" id="panel-rules" hidden>
+    <h2>Rate card and the figures the sheet is worked against</h2>
+    <form id="rate-form" novalidate>
+      <h3 class="sub">Add a rate-card line</h3>
+      <div class="row2">
+        <div class="field">
+          <label for="rate-work">Work</label>
+          <input type="text" id="rate-work" autocomplete="off" placeholder="e.g. unloading, commodity, bag size">
+        </div>
+        <div class="field">
+          <label for="rate-unit">Paid per</label>
+          <select id="rate-unit"></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="rate-rate">Rate per unit (₹)</label>
+          <input type="text" id="rate-rate" inputmode="decimal" autocomplete="off" placeholder="rupees and paise">
+        </div>
+        <div class="field">
+          <label for="rate-from">In force from</label>
+          <input type="date" id="rate-from">
+        </div>
+      </div>
+      <p class="hint">A new line for the same work and unit takes over from its date. Jobs already logged keep the rate they were logged at.</p>
+      <div id="rate-affected"></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Add the rate</button></div>
+    </form>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown board" id="rate-table">
+        <thead><tr><th>Entry</th><th>Work</th><th>Per</th><th class="num">Rate</th><th>From</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <form id="set-form" novalidate>
+      <h3 class="sub">Record a figure from a notification</h3>
+      <p class="hint">The tool ships with no levy rate and no minimum wage: they differ by Board, State and date. Enter them from the Board's notice and your State's notification, with where you read them. A sheet cannot be posted without them.</p>
+      <div class="row3">
+        <div class="field">
+          <label for="set-key">Figure</label>
+          <select id="set-key">
+            <option value="levy_bp">Board levy (% of gross wages)</option>
+            <option value="min_daily_wage">Minimum daily wage (₹)</option>
+            <option value="deduction_cap_pct">Deduction limit (% of wages)</option>
+            <option value="fine_cap_pct">Fine limit (% of wages)</option>
+          </select>
+        </div>
+        <div class="field" id="set-board-field">
+          <label for="set-board">Board</label>
+          <input type="text" id="set-board" autocomplete="off" list="board-list">
+          <datalist id="board-list"></datalist>
+        </div>
+        <div class="field">
+          <label for="set-value">Value</label>
+          <input type="text" id="set-value" inputmode="decimal" autocomplete="off">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="set-from">In force from</label>
+          <input type="date" id="set-from">
+        </div>
+        <div class="field">
+          <label for="set-source">Source <span class="hint">notification number and date, or the page you read it on</span></label>
+          <input type="text" id="set-source" autocomplete="off">
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Record the figure</button></div>
+    </form>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown board" id="set-table">
+        <thead><tr><th>Entry</th><th>Figure</th><th class="num">Value</th><th>From</th><th>Source</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h3 class="sub">Limits the tool ships with</h3>
+    <div id="defaults"></div>
+  </section>
+
+  <p class="foot-note">Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. Everything stays in the data file on this machine; nothing is sent anywhere. Data file: <span id="data-path"></span></p>
+</main>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
