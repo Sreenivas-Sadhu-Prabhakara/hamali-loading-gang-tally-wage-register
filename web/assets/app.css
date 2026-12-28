@@ -54,7 +54,7 @@ table.board button:hover { color: var(--ink); border-color: var(--ink-3); }
 
 .tagline { display: inline-block; font-family: var(--mono); font-size: .7rem; padding: 2px 7px; border-radius: 5px;
   border: 1px solid var(--line-2); color: var(--ink-2); background: var(--surface-2); margin-right: 4px; }
-.tagline.warn { color: var(--warn); border-color: var(--warn); }
+.tagline.warn { color: var(--ink); border-color: var(--warn); border-width: 1px 1px 1px 3px; }
 .tagline.bad { color: var(--bad); border-color: var(--bad); }
 .tagline.ok { color: var(--ok); border-color: var(--ok); }
 

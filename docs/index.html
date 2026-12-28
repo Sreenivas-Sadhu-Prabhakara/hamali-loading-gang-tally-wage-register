@@ -64,7 +64,7 @@
     <p><strong>The register's layout is the tool's own.</strong> The wage register CSV covers what a wages register records (gross, deductions by kind, advances, net), but it is not the prescribed Form IV of your State's Code on Wages rules, nor your Board's register. Check it before you rely on it or file it.</p>
 
     <h2>Run it</h2>
-<pre><code>go build
+<pre tabindex="0"><code>go build
 ./hamali-loading-gang-tally-wage-register -addr 127.0.0.1:8080 -data ./hamali-loading-gang-tally-wage-register-data.json</code></pre>
     <p>Then open <code>http://127.0.0.1:8080</code>. It is one binary with no dependencies outside the Go standard library. It makes no outbound connection. Your register is one JSON file, readable only by your user account; back it up like any other file.</p>
 
